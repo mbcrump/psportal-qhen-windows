@@ -1,0 +1,15 @@
+# personal / machine-specific
+scripts/windows/config.ps1
+
+# logs & build output
+*.log
+*.rc
+*.done
+*.zip
+*.iso
+*.cso
+*.pup
+
+# OS noise
+.DS_Store
+Thumbs.db
