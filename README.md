@@ -100,8 +100,9 @@ GSI → sideload from Windows. Details in
 | `11-unlock.sh` | the destructive `qhen_unlock --install` (bootloader unlock, 3 reboots) |
 | `12-build-gsi.sh` | `qhen_ota_build --gsi -i …8.0.0.zip -o …_gsi.zip` |
 
-All of them take the Portal IP from the `PORTAL_IP` env var (default `10.0.0.100` — set it to the
-address `qhen_serve` prints for the Portal, or whatever your router leases).
+The adb scripts (`10-decrypt.sh`, `11-unlock*.sh`) read the Portal address from the `PORTAL_IP` env var
+and abort if it is unset — set it to the address `qhen_serve` prints for the Portal, e.g.
+`PORTAL_IP=10.0.0.248 bash scripts/wsl/10-decrypt.sh`.
 
 ### `scripts/windows/` (PowerShell on the PC)
 
