@@ -85,6 +85,12 @@ Then close and reopen the WSL terminal (so the new env vars apply).
 
 ## Step 4 — Build Q-HEN and stage the exploit  🐧
 
+> ℹ️ **Upstream moved the build outputs into `build/`** (Q-HEN commit `ee3b3bf`). If you cloned
+> `Q-HEN` before that, run `git -C ~/Q-HEN pull --ff-only` first. Either way works: `04-build.sh`
+> resolves **both** layouts (`build/host/…` + `build/android/…` and the older
+> `host/<name>/<name>` / `android/<name>/<name>` paths), so you don't need to care which revision
+> you have. Just check the `--- artifacts:` block prints a path for each binary (and not `MISSING`).
+
 Still in the WSL terminal:
 
 ```bash
