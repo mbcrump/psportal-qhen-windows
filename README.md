@@ -34,7 +34,7 @@ scripts/windows/           PowerShell helpers (run on Windows)
 | Portal | `CFI-Y1000/Y1001/Y1016`, firmware ≤ 7.3.0 (6.0.0 tested) |
 | Windows 11 22H2+ (22621+) | with **WSL2** (WSL ≥ 3.0, `networkingMode=mirrored` is the default) |
 | WSL distro | **Ubuntu 24.04** — *not* 20.04 (old mitmproxy 4.0.4 without `--emudhra`, old clang) |
-| `adb` on Windows | e.g. `platform-tools` (this guide uses `C:\esp\android-tools\platform-tools\adb.exe`) |
+| `adb` on Windows | e.g. `platform-tools` (this guide uses `C:\platform-tools\adb.exe`) |
 | 7-Zip on Windows | PSP ROM archives are often 7-Zip inside despite a `.zip` name |
 | Wired Ethernet on the PC | No Wi-Fi adapter needed: use `qhen_serve --proxy` (proxy mode) |
 | USB-C cable + charger | for recovery sideload and to keep the Portal powered during unlock |
@@ -77,7 +77,7 @@ GSI → sideload from Windows. Details in
 | 7 | **`adb push` of big files silently truncates** over this USB link: 141 MB printed `1 file pushed` but landed as 364 KB (a 50 MB file was fine). | Push ≤ 45 MB parts to `/data/local/tmp`, append on-device to `/sdcard/...`, then `md5sum`. `scripts/windows/push-large-file.ps1` (same logic in `scripts/wsl/`). |
 | 8 | **PSP “.zip” downloads are often 7-Zip** inside (`Type = 7z`, LZMA2). | `7z x file.zip -o<dir>`; `scripts/windows/extract-rom.ps1`. |
 | 9 | **PPSSPP**: install from the **Play Store** (the GSI has GMS). An F-Droid APK can't update a Play-signed install (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Turn off the touch overlay via `/sdcard/PSP/SYSTEM/ppsspp.ini` → `[Control] ShowTouchControls = False`; the built-in DualSense only feeds games when the **USB Hub tile is back on `DualSense`** (which drops USB adb). | `scripts/windows/disable-ppsspp-touch.ps1` or PPSSPP → Settings → Controls → On-screen touch controls. |
-| 10 | **Windows and WSL usernames can differ** (e.g. `C:\Users\mbcru` vs WSL user `mbcrump`). | Use `$env:USERPROFILE` / `~`, never hardcoded paths. |
+| 10 | **Windows and WSL usernames can differ** (e.g. `C:\Users\<WINDOWS_USER>` vs WSL user `<WSL_USER>`). | Use `$env:USERPROFILE` / `~`, never hardcoded paths. |
 | 11 | **The default WSL distro may be an old Ubuntu** (20.04: mitmproxy 4.0.4 without `--emudhra`, clang 10, glibc 2.31). | Use a fresh `Ubuntu-24.04`; leave the old distro alone. |
 
 ## Scripts
@@ -102,7 +102,7 @@ GSI → sideload from Windows. Details in
 
 The adb scripts (`10-decrypt.sh`, `11-unlock*.sh`) read the Portal address from the `PORTAL_IP` env var
 and abort if it is unset — set it to the address `qhen_serve` prints for the Portal, e.g.
-`PORTAL_IP=10.0.0.248 bash scripts/wsl/10-decrypt.sh`.
+`PORTAL_IP=<PORTAL_IP> bash scripts/wsl/10-decrypt.sh`.
 
 ### `scripts/windows/` (PowerShell on the PC)
 

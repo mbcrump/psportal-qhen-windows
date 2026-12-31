@@ -2,8 +2,9 @@
 
 Everything below was run on **Windows 11 (22621) + WSL 3.0.5 (`Ubuntu-24.04`, WSL2, `mirrored`
 networking)** with a **CFI-Y1001 on 6.0.0 `6.0.0-20250929.r11-rel`**, wired Ethernet on the PC, no
-Wi-Fi adapter. Paths in examples use `mbcrump` (WSL user) and `mbcru` (Windows profile) — replace
-with yours. `adb` on Windows lived at `C:\esp\android-tools\platform-tools\adb.exe`.
+Wi-Fi adapter. Placeholders in examples: `<WSL_USER>`, `<WINDOWS_USER>`, `<HOST_IP>` (the PC's LAN
+IP, same as `hostname -I` in WSL), `<PORTAL_IP>` (the Portal's LAN IP), `<SSID>`, `<SERIAL>` (adb
+serial). `adb` on Windows lived at `C:\platform-tools\adb.exe`.
 
 ## Phase 1 — toolchain + build inside WSL (Ubuntu 24.04)
 
@@ -83,7 +84,7 @@ New-NetFirewallRule -DisplayName 'Q-HEN qhen_serve (TCP 8080, LAN)' `
 after the rules**, and so do unrelated pre-allowed ports (e.g. RustDesk 21115/21117). The host→WSL
 loopback relay is not wired in this environment. The only meaningful test is the Portal hitting
 `<HOST_IP>:8080` — which succeeded once the rules existed (`ss -tnp` in WSL shows
-`ESTAB 10.0.0.59:8080 10.0.0.248:xxxxx users:(("mitmdump",...))`).
+`ESTAB <HOST_IP>:8080 <PORTAL_IP>:xxxxx users:(("mitmdump",...))`).
 
 ## Phase 3 — serve + Portal network config
 
@@ -93,7 +94,7 @@ wsl -d Ubuntu-24.04 -- bash /home/<wsluser>/qhen-serve.sh     # qhen-serve.sh in
 
 ```
 [*] Starting mitmdump in proxy mode (Ctrl+C to stop)...
-[+] Configure HTTP proxy on Portal: 10.0.0.59:8080      <-- HOST_IP:8080 from `hostname -I` in WSL
+[+] Configure HTTP proxy on Portal: <HOST_IP>:8080      <-- <HOST_IP> from `hostname -I` in WSL
 ```
 
 Because WSL is `mirrored`, `hostname -I` **is** the Windows LAN IP — the Portal reaches it directly.
@@ -109,12 +110,12 @@ Fill in (values from the tested LAN):
 
 | Field | Value |
 | :--- | :--- |
-| SSID | your Wi-Fi name (e.g. `ROLLTIDE`) |
+| SSID | your Wi-Fi name (`<SSID>`) |
 | Security | `WPA2-PSK` (check your router: `netsh wlan show profile name=<ssid>` → WPA2-Personal) |
 | Password | your Wi-Fi password |
 | IP Address Settings | `Automatic` |
 | DNS Settings | `Automatic` |
-| Proxy Server | `Use` → Address `10.0.0.59` (HOST_IP) → Port `8080` |
+| Proxy Server | `Use` → Address `<HOST_IP>` → Port `8080` |
 
 Gotchas:
 - With `Proxy = Use` two rows appear (Address, Port) and the confirm button (**Save / Connect /
@@ -142,8 +143,8 @@ the GPU state). Cold-boot success is ~2/3.
 
 ```bash
 export ANDROID_ADB_SERVER_PORT=5038
-adb connect <PORTAL_IP>:5555          # e.g. 10.0.0.248, seen in `ss -tnp | grep 8080`
-adb devices -l                         # 10.0.0.248:5555 device product:bengal_515 model:Bengal_for_arm64
+adb connect <PORTAL_IP>:5555          # the address seen in `ss -tnp | grep 8080` / router leases
+adb devices -l                         # <PORTAL_IP>:5555 device product:bengal_515 model:Bengal_for_arm64
 adb shell id                           # uid=0(root) context=u:r:su:s0
 adb shell getprop ro.debuggable        # 1  (the re-arm fix in the current psportal-6.0.0-root)
 ```
@@ -210,7 +211,7 @@ to move, Power to select → **Apply update from ADB**. Plug USB-C into the PC, 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\windows\sideload-gsi.ps1
 # or manually:
-adb devices -l                      # 3e454cce   sideload  product:bengal_515 model:Bengal_for_arm64
+adb devices -l                      # <SERIAL>   sideload  product:bengal_515 model:Bengal_for_arm64
 adb sideload C:\Users\<you>\PS_Portal_remote_player_8.0.0_gsi.zip
 ```
 
@@ -288,6 +289,6 @@ Android 15 takes a few minutes.
 
 - Windows 11 Pro build 22621, WSL 3.0.5.0, kernel 6.18.58.1, `Ubuntu-24.04` (mirrored networking),
   24 cores / 15 GB RAM. Docker Desktop present but not used.
-- Portal: CFI-Y1001, 6.0.0 `6.0.0-20250929.r11-rel`; Ethernet host IP `10.0.0.59`, Portal `10.0.0.248`
+- Portal: CFI-Y1001, 6.0.0 `6.0.0-20250929.r11-rel`; Ethernet host IP `<HOST_IP>`, Portal `<PORTAL_IP>`
 - WSL toolchain: clang 18.1.3, JDK 21.0.13, rustc 1.101.0, NDK 26.3.11579264, build-tools 34.0.0,
   mitmproxy 12.3.1, Linux adb 34.0.4; Windows platform-tools `adb.exe`; 7-Zip 26.07
