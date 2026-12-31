@@ -22,14 +22,19 @@ wsl -d Ubuntu-24.04      -- bash 04-build.sh          # cargo fetch --locked && 
 wsl -d Ubuntu-24.04      -- bash 05-stage-exploit.sh  # stages ~/psportal-6.0.0-root/build/www_fw73 + adbkey
 ```
 
-Expected artifacts after `04-build.sh`:
+Expected artifacts after `04-build.sh` — upstream commit `ee3b3bf` (*"Fix instructions and use build
+dir."*) moved the outputs into `build/`:
 
 ```
-host/qhen_serve/qhen_serve            host/qhen_ota_build/qhen_ota_build   host/qhen_validate/qhen_validate
-android/qhen_unlock/qhen_unlock       android/qhen_pup_decrypt/qhen_pup_decrypt
-android/qhen_init/qhen_init           android/qhen_unlock_init/qhen_unlock_init
-android/qhen_kmod/build/bengal/qhen.ko  android/apps/qhen_app/QHen.apk + 4 overlay apks
+build/host/qhen_serve        build/host/qhen_ota_build      build/host/qhen_validate
+build/android/qhen_unlock    build/android/qhen_pup_decrypt
+build/android/qhen_init      build/android/qhen_unlock_init
+android/apps/qhen_app/QHen.apk (+4 overlay apks)   android/qhen_kmod/build/bengal/qhen.ko
 ```
+
+Older Q-HEN revisions keep the same binaries next to their crates (`host/qhen_serve/qhen_serve`,
+`android/qhen_unlock/qhen_unlock`, …). `scripts/wsl/_qhen_bin.sh` resolves **both** layouts, and
+`04-build.sh` prints where each artifact actually ended up.
 
 `05-stage-exploit.sh` output ends with `staged …/www_fw73 (fw73 DEX 49460 B, local adbkey injected)`
 and the folder holds `index.html root_adb.js root_adb_payload.js root_ui.js v8prim.js`.

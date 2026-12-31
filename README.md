@@ -86,6 +86,7 @@ GSI → sideload from Windows. The full walkthrough with checkpoints is
 | 9 | **PPSSPP**: install from the **Play Store** (the GSI has GMS). An F-Droid APK can't update a Play-signed install (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Turn off the touch overlay via `/sdcard/PSP/SYSTEM/ppsspp.ini` → `[Control] ShowTouchControls = False`; the built-in DualSense only feeds games when the **USB Hub tile is back on `DualSense`** (which drops USB adb). | `scripts/windows/disable-ppsspp-touch.ps1` or PPSSPP → Settings → Controls → On-screen touch controls. |
 | 10 | **Windows and WSL usernames can differ** (e.g. `C:\Users\<WINDOWS_USER>` vs WSL user `<WSL_USER>`). | Use `$env:USERPROFILE` / `~`, never hardcoded paths. |
 | 11 | **The default WSL distro may be an old Ubuntu** (20.04: mitmproxy 4.0.4 without `--emudhra`, clang 10, glibc 2.31). | Use a fresh `Ubuntu-24.04`; leave the old distro alone. |
+| 12 | **Upstream Q-HEN moved its build outputs into `build/`** (commit `ee3b3bf` "…use build dir."): `build/host/qhen_serve`, `build/host/qhen_ota_build`, `build/host/qhen_validate`, `build/android/qhen_unlock`, `build/android/qhen_pup_decrypt`, `build/android/qhen_init`, `build/android/qhen_unlock_init`. Older revisions kept them beside the crates (`host/qhen_serve/qhen_serve`, …) — anything that hard-codes the old paths breaks (issue #1). | `scripts/wsl/_qhen_bin.sh` resolves both layouts; `04-build.sh`, `qhen-serve.sh`, `10-decrypt.sh`, `11-unlock-dryrun.sh`, `12-build-gsi.sh` all use it. |
 
 ## Scripts
 
@@ -97,7 +98,8 @@ GSI → sideload from Windows. The full walkthrough with checkpoints is
 | `01-mitmproxy.sh` | installs mitmproxy 12.3.1 into `/usr/bin` (has `--emudhra`) |
 | `02-android-sdk.sh` | Android SDK: `build-tools;34.0.0`, `platforms;android-34`, `ndk;26.3.11579264` |
 | `03-rust.sh` | rustup + `aarch64-linux-android` + `aarch64-unknown-linux-musl` |
-| `04-build.sh` | `cargo fetch --locked` + `make -j$(nproc)` in `~/Q-HEN`; lists artifacts |
+| `04-build.sh` | `cargo fetch --locked` + `make -j$(nproc)` in `~/Q-HEN`; prints each artifact's resolved path (handles both `build/host`+`build/android` and the old in-tree layout) |
+| `_qhen_bin.sh` | helper: `qhen_bin <name>` resolves a Q-HEN binary across both layouts |
 | `05-stage-exploit.sh` | `stage_fw73_variant(with_apk=False)` + inject `~/.android/adbkey.pub`, apply the `ro.debuggable` patch |
 | `06-adbport.sh` | adds `ANDROID_ADB_SERVER_PORT=5038` + `ANDROID_HOME` to `~/.bashrc` |
 | `07-clone.sh` | clones Q-HEN + `psportal-6.0.0-root` into `$HOME` |

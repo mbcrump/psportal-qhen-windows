@@ -94,8 +94,12 @@ bash 05-stage-exploit.sh  # stages ~/psportal-6.0.0-root/build/www_fw73 + inject
 ```
 
 ✅ **You should see**
-- `04-build.sh` lists `host/qhen_serve/qhen_serve`, `qhen_ota_build`, `qhen_validate`,
-  `android/qhen_unlock/qhen_unlock`, `android/qhen_pup_decrypt/qhen_pup_decrypt`, … then `BUILD_DONE`
+- `04-build.sh` prints one line per artifact with its resolved path (`build/host/qhen_serve`,
+  `build/host/qhen_ota_build`, `build/host/qhen_validate`, `build/android/qhen_unlock`,
+  `build/android/qhen_pup_decrypt`, `build/android/qhen_init`, `build/android/qhen_unlock_init`),
+  then the APKs / `qhen.ko`, then `BUILD_DONE`
+  (older Q-HEN revisions put them beside their crates: `host/qhen_serve/qhen_serve`, … — the script
+  handles both)
 - `05-stage-exploit.sh` prints `staged …/www_fw73 (fw73 DEX 49460 B, local adbkey injected)` and the
   folder contains `index.html root_adb.js root_adb_payload.js root_ui.js v8prim.js`, then `STAGE_DONE`
 
