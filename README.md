@@ -11,6 +11,11 @@ Verified end-to-end on a **CFI-Y1001, firmware 6.0.0 (`6.0.0-20250929.r11-rel`)*
 build → proxy → jailbreak `SHELL_OK` → root ADB → 8.0.0 PUP decrypt → bootloader unlock → Android 15
 GSI sideload → PPSSPP with a ROM.
 
+> 👉 **New here? Start with [docs/STEP-BY-STEP.md](docs/STEP-BY-STEP.md)** — a numbered walkthrough
+> (Step 1 … 14) that says where to run each command (PC / WSL / Portal) and ends every step with a
+> *"You should see"* checkpoint. This README is the summary + findings; the step-by-step is what to
+> actually do, in order.
+
 > ⚠️ **No warranty, real brick risk.** Q-HEN has no EDL/firehose recovery. Never flash or erase
 > `vbmeta`, `init_boot`, `recovery`, `boot`, `vendor_boot`, `dtbo`, `vendor`, `abl`, `xbl`, `tz`,
 > `super`, `misc`. Only `system`/`vbmeta_system` (both slots), `userdata`, `cache` are safe once Q-HEN
@@ -22,6 +27,7 @@ GSI sideload → PPSSPP with a ROM.
 
 ```
 README.md                  this guide + every gotcha we hit on Windows
+docs/STEP-BY-STEP.md       numbered walkthrough (Step 1..14) with "You should see" checkpoints
 docs/WINDOWS-FINDINGS.md   the details behind each finding (with evidence/commands)
 scripts/wsl/               bash helpers (run inside WSL Ubuntu 24.04)
 scripts/windows/           PowerShell helpers (run on Windows)
@@ -61,7 +67,8 @@ wsl -d Ubuntu-24.04 -- bash /home/<wsluser>/qhen-serve.sh
 ```
 
 Then: point the Portal at the proxy → Jailbreak → `SHELL_OK` → root adb → decrypt → unlock → build
-GSI → sideload from Windows. Details in
+GSI → sideload from Windows. The full walkthrough with checkpoints is
+[docs/STEP-BY-STEP.md](docs/STEP-BY-STEP.md); raw evidence/commands are in
 [docs/WINDOWS-FINDINGS.md](docs/WINDOWS-FINDINGS.md).
 
 ## The Windows-specific findings (the point of this repo)
