@@ -310,6 +310,38 @@ To use `adb` while Android is running:
 > Toggle the USB Hub tile back to **DualSense** when you're done with adb — that's what re-enables the
 > built-in controller and PS Link audio (and drops USB adb).
 
+### *“Device isn't Play Protect certified”* — register this install's GSF ID  💻
+
+The GSI has Google Mobile Services, but the Portal isn't in Google's OEM database, so the Play Store /
+Google sign-in can show **“Device isn't Play Protect certified”**. It isn't a broken install — each
+install just has to register its own **decimal GSF Android ID** once (do this **before** Step 14).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\register-play-protect.ps1
+# paste the printed ID into https://www.google.com/android/uncertified/ (the script opens it + copies the ID)
+powershell -ExecutionPolicy Bypass -File scripts\windows\register-play-protect.ps1 -Apply
+```
+
+or by hand (root adb — same thing the script does):
+
+```powershell
+adb root
+adb shell "grep android_id /data/user/0/com.google.android.gms/shared_prefs/Checkin.xml"
+```
+
+✅ **You should see** a **19-digit decimal ID** printed by the script (from
+`<string name="android_id">…</string>`), then `CHECKIN_DONE` with `-Apply` — reopen the Play Store and
+the certification warning is gone.
+
+> - The exemption survives `fastboot flash system` / slot reflashes, but a **factory reset mints a new
+>   ID** → register again.
+> - `adb root` restarts adbd: over Wi-Fi re-run `adb connect <PORTAL_IP>:5555` (add `-Serial
+>   <PORTAL_IP>:5555` if several devices are attached); over USB it re-enumerates by itself.
+> - No root? Open the Play Store once so GMS checks in, then retry — or read the same value in an app
+>   such as *Device ID (Evozi)* as **Google Services Framework ID**.
+> - In a hurry? GMS re-checks on its own (~24 h `noncompliant_sync` job), so sometimes just reopening
+>   the Play Store the next day is enough.
+
 ---
 
 ## Step 14 — PPSSPP + ROMs (optional)  💻 + 🎮
@@ -348,6 +380,7 @@ of space.
 | Jailbreak froze, no `SHELL_OK` | reboot the Portal and retry (cold-boot ~2/3) |
 | `adb root refused` / `uid=2000` | re-clone `psportal-6.0.0-root`, re-run `05-stage-exploit.sh`, reboot, re-jailbreak |
 | `adb devices` empty while on Android | USB debugging + USB Hub tile → USB-C + RSA prompt (Step 13) |
+| “Device isn't Play Protect certified” | expected on a GMS GSI → register the GSF Android ID: `register-play-protect.ps1`, then `-Apply` (Step 13) |
 | `adb push` "succeeds" but file missing/short | use `push-large-file.ps1` (Step 14) |
 | `zip` won't open ("End of Central Directory") | it's a 7-Zip archive → `extract-rom.ps1` |
 | Error `0x8320020A` / update check loops | don't update anything; you should be in the jailbreak page via proxy (Step 7-8) |

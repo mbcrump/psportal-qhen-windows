@@ -235,6 +235,22 @@ Android 15 takes a few minutes.
   PS Link audio back (this drops USB adb).
 - `adb install` needs a path on the **Windows** side (the WSL repo lives on `\\wsl.localhost\…`,
   which Windows `adb.exe` cannot always open).
+- **“Device isn't Play Protect certified”** is expected, not a broken flash: the GSI ships GMS, but the
+  Portal's build fingerprint isn't in Google's OEM database. Upstream README → *Play Protect
+  Certification (GMS)*: each install registers its own **decimal GSF Android ID** at
+  <https://www.google.com/android/uncertified/>.
+  Read it with root adb:
+  `adb root` then
+  `adb shell "grep android_id /data/user/0/com.google.android.gms/shared_prefs/Checkin.xml"` →
+  `<string name="android_id">…</string>` (19 decimal digits). Then force the verdict instead of waiting
+  for the ~24 h `noncompliant_sync` job: broadcast `android.server.checkin.CHECKIN` + secret code
+  `2432546` to `com.google.android.gms`, force-stop and delete every
+  `/data/user/0/*/cache/gmscompliance.pb` plus
+  `/data/user/0/com.google.android.gms/files/gmscompliance/shared/cache.pb`, reopen the Play Store.
+  `scripts/windows/register-play-protect.ps1` does all of it (ID → clipboard + browser, `-Apply` = the
+  check-in + cache clear, run through a pushed `.sh` so PowerShell quoting never reaches the device
+  shell). The exemption survives `fastboot flash system`/slot reflashes; a **factory reset mints a new
+  ID**, so register again.
 
 ## Phase 11 — PPSSPP + ROMs
 
@@ -287,6 +303,7 @@ Android 15 takes a few minutes.
 | `adb root refused` / `uid=2000` | pull the current `psportal-6.0.0-root`, re-stage, reboot, re-jailbreak |
 | `adb devices` empty while on Android | GSI needs USB debugging + **USB Hub tile → USB-C** + RSA accept |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` on PPSSPP | Play-signed already installed; update via Play Store |
+| “Device isn't Play Protect certified” | expected on a GMS GSI → register the GSF Android ID (`register-play-protect.ps1`, then `-Apply`) |
 | `adb push` "succeeds" but file missing/short | use `push-large-file.ps1` (chunked, md5 verified) |
 | `zip` won't open, "End of Central Directory" | it's a 7-Zip archive → `7z x` |
 

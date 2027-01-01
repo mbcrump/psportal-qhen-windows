@@ -87,6 +87,7 @@ GSI → sideload from Windows. The full walkthrough with checkpoints is
 | 10 | **Windows and WSL usernames can differ** (e.g. `C:\Users\<WINDOWS_USER>` vs WSL user `<WSL_USER>`). | Use `$env:USERPROFILE` / `~`, never hardcoded paths. |
 | 11 | **The default WSL distro may be an old Ubuntu** (20.04: mitmproxy 4.0.4 without `--emudhra`, clang 10, glibc 2.31). | Use a fresh `Ubuntu-24.04`; leave the old distro alone. |
 | 12 | **Upstream Q-HEN moved its build outputs into `build/`** (commit `ee3b3bf` "…use build dir."): `build/host/qhen_serve`, `build/host/qhen_ota_build`, `build/host/qhen_validate`, `build/android/qhen_unlock`, `build/android/qhen_pup_decrypt`, `build/android/qhen_init`, `build/android/qhen_unlock_init`. Older revisions kept them beside the crates (`host/qhen_serve/qhen_serve`, …) — anything that hard-codes the old paths breaks (issue #1). | `scripts/wsl/_qhen_bin.sh` resolves both layouts; `04-build.sh`, `qhen-serve.sh`, `10-decrypt.sh`, `11-unlock-dryrun.sh`, `12-build-gsi.sh` all use it. |
+| 13 | **A GMS GSI isn't Play Protect certified** → *“Device isn't Play Protect certified”* in the Play Store / Google sign-in, because the Portal's fingerprint isn't in Google's OEM database. | Register this install's **decimal GSF Android ID** at <https://www.google.com/android/uncertified/> (root adb → `Checkin.xml`), then force a check-in + drop the compliance caches: `scripts/windows/register-play-protect.ps1` (then `-Apply`). Survives `fastboot flash system` / slot reflashes; a **factory reset mints a new ID** → register again. |
 
 ## Scripts
 
@@ -123,6 +124,7 @@ and abort if it is unset — set it to the address `qhen_serve` prints for the P
 | `push-large-file.ps1` | The chunked large-file push (≤45 MB parts → `/data/local/tmp` → append on device → `md5sum` verify) |
 | `extract-rom.ps1` | Extracts a (possibly 7-Zip-disguised-as-zip) ROM archive |
 | `disable-ppsspp-touch.ps1` | Writes `[Control] ShowTouchControls = False` into `/sdcard/PSP/SYSTEM/ppsspp.ini` |
+| `register-play-protect.ps1` | Fixes *“Device isn't Play Protect certified”*: reads the decimal GSF Android ID over root adb, copies it + opens the uncertified page; `-Apply` forces the GMS check-in and clears the compliance caches |
 
 Leave a `scripts/windows/config.ps1` (see `config.example.ps1`) pointing at your `adb.exe`, WSL distro
 name and WSL user; or set `$env:ADB`, `$env:WSL_DISTRO`, `$env:WSL_USER`.
