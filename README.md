@@ -129,6 +129,7 @@ and abort if it is unset — set it to the address `qhen_serve` prints for the P
 | `register-play-protect.ps1` | Fixes *“Device isn't Play Protect certified”*: reads the decimal GSF Android ID over root adb, copies it + opens the uncertified page; `-Apply` forces the GMS check-in and clears the compliance caches |
 | `portal-to-obs.ps1` | Mirrors the Portal into OBS: starts scrcpy with a stable window title (`Portal`, 1920×1080@60, opus audio) for OBS **Window Capture** (WGC); `-Wifi` uses Wi-Fi adb so the DualSense tile keeps working — see [docs/PORTAL-TO-OBS.md](docs/PORTAL-TO-OBS.md) |
 | `obs-add-portal-source.ps1` | Optional: creates/updates the OBS **Window Capture** source `Portal (scrcpy)` (WGC, bound to `Portal:SDL_app:scrcpy.exe`) over obs-websocket v5 — needs *Tools → WebSocket Server Settings → Enable* |
+| `obs-verify-portal.ps1` | Proves OBS is really rendering the mirror: screenshots the OBS source over obs-websocket **and** the Portal over adb, prints `mean luma` / `non-black %` for both and names the culprit (OBS-bright = fine, OBS-black + Portal-bright = minimized window / dead HWND, both black = Portal asleep). Exit 0/1 |
 
 Leave a `scripts/windows/config.ps1` (see `config.example.ps1`) pointing at your `adb.exe`, WSL distro
 name and WSL user; or set `$env:ADB`, `$env:WSL_DISTRO`, `$env:WSL_USER`.

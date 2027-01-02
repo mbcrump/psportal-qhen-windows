@@ -60,7 +60,22 @@ It reads the port/password from OBS's own config and creates (or updates) the Wi
 | scrcpy was **restarted** and OBS still holds the dead HWND | OBS skips a settings update whose `window`/`method` are unchanged → re-run `obs-add-portal-source.ps1` (it clears `window` then re-sets it) or re-pick the window in the source properties |
 | DRM video (Netflix/Disney+…) | black by design — Widevine L3 only |
 
-Rule of thumb: compare the **device** framebuffer with the **OBS** frame.
+**Do it automatically:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\obs-verify-portal.ps1
+# OBS   : 'Portal (scrcpy)'  480x270  15.6 KB  mean luma 245.3/255  non-black 100%
+# Portal: <SERIAL>          1920x1080 87.6 KB  mean luma 245.5/255  non-black 100%
+# OK: OBS is rendering the mirror - nothing to fix.        (exit 0)
+```
+
+It grabs the OBS source frame over obs-websocket *and* the Portal's own framebuffer over adb, prints
+`mean luma` / `non-black %` for both, and names the culprit — OBS bright = fine, OBS black + Portal
+bright = PC-side (minimized window / dead HWND), both black = the Portal slept. `-NoDevice` skips the
+adb half, `-InputName`, `-Serial`, `-Width/-Height` are overridable; exit code 0/1 so it drops
+straight into a "before I go live" check.
+
+Rule of thumb behind it: compare the **device** framebuffer with the **OBS** frame.
 `adb shell screencap -p /sdcard/s.png` + `adb pull` (device) vs
 `GetSourceScreenshot` over obs-websocket (OBS). If the device frame is bright and OBS is black,
 it is a window/minimize/rebind problem, not the Portal.
