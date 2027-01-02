@@ -52,20 +52,39 @@ function Adb {
     (& $adb @adbArgs @AdbArg 2>$null) | Out-String
 }
 
-# --- 1. is a device attached? -------------------------------------------------------------
+# --- 1. find the device (and learn its serial, so a Wi-Fi transport can be re-created later) --
+if (-not $Serial) {
+    $online = @(& $adb devices 2>$null | Where-Object { $_ -match "`t(device|unauthorized)$" } | ForEach-Object { ($_ -split "`t")[0] })
+    if ($online.Count -gt 0) { $Serial = $online[0]; $adbArgs = @('-s', $Serial) }
+}
 $state = (Adb @('get-state')).Trim()
+if ($state -eq 'unauthorized') {
+    "Device $Serial is 'unauthorized' -- this PC's adb key is not trusted yet."
+    "Unlock the Portal screen and tap Allow on 'Allow USB debugging?' (tick 'Always allow from this computer'),"
+    "then run this again. No prompt? Settings -> System -> Developer options -> USB debugging off/on,"
+    "or toggle the Quick Settings 'USB Hub' tile to USB-C and use the cable."
+    exit 1
+}
 if ($state -ne 'device') {
     "No adb device in 'device' state (got: '$state')."
     "On the Portal: Developer options -> USB debugging ON, Quick Settings -> USB Hub tile -> USB-C, accept the RSA prompt."
     "Over Wi-Fi: adb connect <PORTAL_IP>:5555   (then pass -Serial <PORTAL_IP>:5555 if needed)"
     exit 1
 }
+"device: $Serial"
 
 # --- 2. adb root (the ID lives in GMS app-private storage) --------------------------------
 "--- adb root (restarts adbd)"
 Adb @('root') | Out-Null
-& $adb @adbArgs wait-for-device 2>$null | Out-Null
-Start-Sleep -Seconds 2
+# adbd restarts as root: over USB it re-enumerates by itself, but over Wi-Fi the TCP transport is
+# gone for good -- so poll `get-state` (re-issuing `adb connect`) instead of `adb wait-for-device`,
+# which never returns once the transport has disappeared.
+$deadline = (Get-Date).AddSeconds(30)
+while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Milliseconds 700
+    if (((Adb @('get-state')).Trim()) -eq 'device') { break }
+    if ($Serial -match ':') { & $adb connect $Serial 2>$null | Out-Null }
+}
 
 $id = (Adb @('shell', 'id')).Trim()
 if ($id -notmatch 'uid=0') {

@@ -235,6 +235,21 @@ Android 15 takes a few minutes.
   PS Link audio back (this drops USB adb).
 - `adb install` needs a path on the **Windows** side (the WSL repo lives on `\\wsl.localhost\…`,
   which Windows `adb.exe` cannot always open).
+- **Re-authorizing adb after a GSI flash (finding 14)**: `adb mdns services` still showed the old
+  transport `adb-<SERIAL> _adb._tcp <PORTAL_IP>:5555`, but connecting gave
+  `failed to authenticate to <PORTAL_IP>:5555` and `adb devices` → `unauthorized` — from the Windows
+  key *and* from the WSL adb (34.0.4-debian) key alike, because fresh userdata means an empty
+  `adb_keys`. With the USB Hub tile on `USB-C`, Windows only enumerated
+  `USB\VID_18D1&PID_4EE1` = **WPD / MTP** (compatible IDs `USB\MS_COMP_MTP`,
+  `USB\COMPAT_VID_18D1&Class_06&SubClass_01&Prot_01`, service `WUDFWpdMtp`) — no ADB interface, so the
+  *Allow USB debugging?* dialog cannot show no matter how often you re-plug. Flipping **USB debugging
+  off → on** and re-plugging made it enumerate `USB\VID_18D1&PID_4E11` and `adb devices` showed
+  `<SERIAL> device product:bengal_515 model:PlayStation_Portal` (this time the RSA prompt appeared and
+  was accepted). Also `adb disconnect <PORTAL_IP>:5555` so only one transport is listed — two entries
+  (one `device`, one `unauthorized`) make a bare `adb get-state` fail with "more than one device".
+  `register-play-protect.ps1` now picks the serial itself, and polls `get-state` (re-issuing
+  `adb connect`) after `adb root`, because `adb wait-for-device` never returns once a Wi-Fi transport
+  has been torn down by the adbd restart.
 - **“Device isn't Play Protect certified”** is expected, not a broken flash: the GSI ships GMS, but the
   Portal's build fingerprint isn't in Google's OEM database. Upstream README → *Play Protect
   Certification (GMS)*: each install registers its own **decimal GSF Android ID** at

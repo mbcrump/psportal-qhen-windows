@@ -335,8 +335,13 @@ the certification warning is gone.
 
 > - The exemption survives `fastboot flash system` / slot reflashes, but a **factory reset mints a new
 >   ID** → register again.
-> - `adb root` restarts adbd: over Wi-Fi re-run `adb connect <PORTAL_IP>:5555` (add `-Serial
->   <PORTAL_IP>:5555` if several devices are attached); over USB it re-enumerates by itself.
+> - The script finds the serial itself and, after `adb root` restarts adbd, re-issues `adb connect` for
+>   a Wi-Fi transport (over USB the device re-enumerates by itself); `-Serial` is only needed when
+>   several devices are listed.
+> - If adb reports **`unauthorized`** / `failed to authenticate`: `Developer options → USB debugging`
+>   **off → on**, then **re-plug the cable** — the Portal must enumerate as `USB\VID_18D1&PID_4E11`
+>   (`USB\VID_18D1&PID_4EE1` is WPD/MTP only, no ADB interface, so no prompt can appear). Run
+>   `adb disconnect <PORTAL_IP>:5555` to drop a stale Wi-Fi transport. Details: finding 14 in the README.
 > - No root? Open the Play Store once so GMS checks in, then retry — or read the same value in an app
 >   such as *Device ID (Evozi)* as **Google Services Framework ID**.
 > - In a hurry? GMS re-checks on its own (~24 h `noncompliant_sync` job), so sometimes just reopening
