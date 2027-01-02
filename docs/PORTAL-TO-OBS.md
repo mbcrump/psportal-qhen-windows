@@ -51,6 +51,36 @@ It reads the port/password from OBS's own config and creates (or updates) the Wi
 - Wi-Fi adb re-uses the key you authorized over USB — `adb devices` should show `<PORTAL_IP>:5555`
   as `device` straight away; if it says `unauthorized`, see finding 14 in the README.
 
+### Unplug / replug: "my OBS source is gone"
+
+It is not gone — OBS keeps the source and its scene item, it just renders **black**, because:
+
+- **scrcpy does not reconnect.** Pulling the cable makes the mirror window vanish while the process
+  often lingers window-less (`MainWindowHandle=0`, `title=''`), so a replug alone brings nothing back.
+- Once a *new* scrcpy window exists, OBS re-binds to it by itself (title:class:exe still matches) —
+  no clicks needed (verified: fresh scrcpy → OBS `mean luma 244.2`, `non-black 100 %`).
+- Only if the source really is missing do you need `obs-add-portal-source.ps1` to recreate it.
+
+**Leave the watcher running and it handles all of that:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\portal-obs-watch.ps1
+# [18:03:19] watching adb every 3s - Ctrl+C to stop (the running mirror is left alone)
+# [18:03:19] Portal on adb: <SERIAL>
+# [18:03:33] mirror relaunched (scrcpy pid=40660, window 'Portal')
+# [18:03:33] OBS is already capturing it
+```
+
+Every `-IntervalSec` (default 4 s) it: kills a window-less leftover scrcpy → relaunches
+`portal-to-obs.ps1` as soon as a Portal is on adb → verifies the OBS source with
+`obs-verify-portal.ps1` → re-registers the source **only** if OBS is black or the source is missing
+(skipped when OBS's WebSocket server is off). `-Wifi`, `-Serial <PORTAL_IP>:5555`, `-NoAudio`,
+`-Once` (single pass, e.g. from Task Scheduler) are supported. Ctrl+C stops the watching; the running
+mirror stays up (stop it with `taskkill /im scrcpy.exe`).
+
+Manual recovery without the watcher, in order: `portal-to-obs.ps1` → if still black/missing,
+`obs-add-portal-source.ps1` → `obs-verify-portal.ps1` to confirm.
+
 ### Black frame in OBS? (all three hit us in practice)
 
 | Cause | Fix |
