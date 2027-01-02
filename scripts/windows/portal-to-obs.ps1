@@ -35,6 +35,8 @@ param(
     [switch]$NoAudio,
     # keep the mirror window always on top
     [switch]$OnTop,
+    # do NOT wake the Portal / keep its screen on (default: --stay-awake --keep-active + wake)
+    [switch]$AllowSleep,
     # Portal panel is 1920x1080 -> 1:1 by default
     [int]$MaxSize = 1920,
     [int]$MaxFps = 60,
@@ -86,6 +88,12 @@ if ($state -ne 'device') {
 }
 "device: $Serial"
 
+# --- 1b. a sleeping Portal mirrors as a black window -> wake it ----------------------------
+if (-not $AllowSleep) {
+    & $adb @adbArgs shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null
+    & $adb @adbArgs shell wm dismiss-keyguard 2>$null | Out-Null
+}
+
 # --- 2. scrcpy present? --------------------------------------------------------------------
 $scrcpy = Find-Scrcpy
 if (-not $scrcpy) {
@@ -105,6 +113,7 @@ $scrcpyArgs = @(
 if ($NoAudio) { $scrcpyArgs += '--no-audio' }
 else          { $scrcpyArgs += @('--audio-codec', 'opus', '--audio-bit-rate', '128K') }
 if ($OnTop)   { $scrcpyArgs += '--always-on-top' }
+if (-not $AllowSleep) { $scrcpyArgs += @('--stay-awake', '--keep-active') }   # else the Portal sleeps -> black frame
 
 ""
 "scrcpy  : $scrcpy"
@@ -115,7 +124,34 @@ if ($OnTop)   { $scrcpyArgs += '--always-on-top' }
 if (-not $NoAudio) { "Audio:   Sources -> + -> Application Audio Capture (BETA) -> scrcpy.exe" }
 "DRM:     Netflix/Disney+ etc. mirror black (Widevine L3 only)."
 ""
-"Ctrl+C in this window (or close it) stops the mirror."
-""
 
-& $scrcpy @scrcpyArgs
+# --- 4. launch, then make sure the mirror window is not minimized ----------------------------
+# SDL inherits the startup show-state, so if this console was started minimized the mirror window
+# comes up minimized too - and a minimized window captures as pure BLACK in OBS (WGC/BitBlt).
+$proc = Start-Process -FilePath $scrcpy -ArgumentList $scrcpyArgs -WindowStyle Normal -PassThru
+if (-not ('QhenWin' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public class QhenWin {
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+}
+'@
+}
+$deadline = (Get-Date).AddSeconds(20)
+$restored = $false
+while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Milliseconds 400
+    $w = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+    if (-not $w) { break }
+    if ($w.MainWindowHandle -ne 0) {
+        if ([QhenWin]::IsIconic($w.MainWindowHandle)) { [void][QhenWin]::ShowWindow($w.MainWindowHandle, 9); $restored = $true; Start-Sleep -Milliseconds 500 }
+        break
+    }
+}
+"scrcpy started (pid $($proc.Id))$(if ($restored) { ' - window was minimized and has been restored (a minimized window captures BLACK)' })"
+""
+"Stop the mirror: close the '$WindowTitle' window, or:  taskkill /im scrcpy.exe"
+"Black frame? 1) the Portal screen slept -> this script wakes it and passes --stay-awake --keep-active;"
+"             2) the scrcpy window is minimized;  3) re-run obs-add-portal-source.ps1 to rebind OBS."
+

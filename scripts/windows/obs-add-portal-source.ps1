@@ -107,6 +107,10 @@ $inputs = (ObsRequest 'GetInputList' $null).responseData.inputs
 $exists = @($inputs | Where-Object { $_.inputName -eq $InputName }).Count -gt 0
 
 if ($exists) {
+    # Clear the window first: OBS skips a settings update whose window/method did not change, so a
+    # restarted scrcpy (new HWND) would otherwise stay black on the stale handle.
+    [void](ObsRequest 'SetInputSettings' @{ inputName = $InputName; inputSettings = @{ window = ''; method = '2' }; overlay = $true })
+    Start-Sleep -Milliseconds 300
     $r = ObsRequest 'SetInputSettings' @{ inputName = $InputName; inputSettings = $settings; overlay = $true }
     if (-not $r.requestStatus.result) { "SetInputSettings failed: $($r.requestStatus | ConvertTo-Json -Compress)"; exit 1 }
     $item = ObsRequest 'GetSceneItemId' @{ sceneName = $scene; sourceName = $InputName }

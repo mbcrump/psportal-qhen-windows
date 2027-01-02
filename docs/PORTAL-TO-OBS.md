@@ -51,6 +51,23 @@ It reads the port/password from OBS's own config and creates (or updates) the Wi
 - Wi-Fi adb re-uses the key you authorized over USB — `adb devices` should show `<PORTAL_IP>:5555`
   as `device` straight away; if it says `unauthorized`, see finding 14 in the README.
 
+### Black frame in OBS? (all three hit us in practice)
+
+| Cause | Fix |
+| :--- | :--- |
+| **The Portal's screen went to sleep** — a sleeping device mirrors as pure black | `portal-to-obs.ps1` wakes it (`input keyevent KEYCODE_WAKEUP` + `wm dismiss-keyguard`) and passes `--stay-awake --keep-active`. Check: `adb shell dumpsys power` → `mWakefulness=Awake` (observed: `mean luma 0` → `233` just by waking it) |
+| **The scrcpy window is minimized** — SDL inherits the startup show-state, so a launcher started minimized yields a minimized mirror, and a minimized window captures black with WGC *and* BitBlt | the script starts scrcpy with `-WindowStyle Normal` and restores it if `IsIconic()` — starting the launcher minimized is fine (verified: `minimized=False` + `mean luma 233`) |
+| scrcpy was **restarted** and OBS still holds the dead HWND | OBS skips a settings update whose `window`/`method` are unchanged → re-run `obs-add-portal-source.ps1` (it clears `window` then re-sets it) or re-pick the window in the source properties |
+| DRM video (Netflix/Disney+…) | black by design — Widevine L3 only |
+
+Rule of thumb: compare the **device** framebuffer with the **OBS** frame.
+`adb shell screencap -p /sdcard/s.png` + `adb pull` (device) vs
+`GetSourceScreenshot` over obs-websocket (OBS). If the device frame is bright and OBS is black,
+it is a window/minimize/rebind problem, not the Portal.
+
+`-AllowSleep` opts out of the wake + `--stay-awake --keep-active` (e.g. if you want a battery
+Portal to sleep normally) — expect black frames when it does.
+
 ## B. Portal as a second monitor with spacedesk
 
 1. Play Store on the Portal → *spacedesk – Display for PC+Mac* (free, Android 5.0+)
