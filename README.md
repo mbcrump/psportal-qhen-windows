@@ -29,6 +29,7 @@ GSI sideload → PPSSPP with a ROM.
 README.md                  this guide + every gotcha we hit on Windows
 docs/STEP-BY-STEP.md       numbered walkthrough (Step 1..14) with "You should see" checkpoints
 docs/WINDOWS-FINDINGS.md   the details behind each finding (with evidence/commands)
+docs/PORTAL-TO-OBS.md      mirror the Portal into OBS (scrcpy) / use it as a second monitor (spacedesk)
 scripts/wsl/               bash helpers (run inside WSL Ubuntu 24.04)
 scripts/windows/           PowerShell helpers (run on Windows)
 ```
@@ -126,6 +127,8 @@ and abort if it is unset — set it to the address `qhen_serve` prints for the P
 | `extract-rom.ps1` | Extracts a (possibly 7-Zip-disguised-as-zip) ROM archive |
 | `disable-ppsspp-touch.ps1` | Writes `[Control] ShowTouchControls = False` into `/sdcard/PSP/SYSTEM/ppsspp.ini` |
 | `register-play-protect.ps1` | Fixes *“Device isn't Play Protect certified”*: reads the decimal GSF Android ID over root adb, copies it + opens the uncertified page; `-Apply` forces the GMS check-in and clears the compliance caches |
+| `portal-to-obs.ps1` | Mirrors the Portal into OBS: starts scrcpy with a stable window title (`Portal`, 1920×1080@60, opus audio) for OBS **Window Capture** (WGC); `-Wifi` uses Wi-Fi adb so the DualSense tile keeps working — see [docs/PORTAL-TO-OBS.md](docs/PORTAL-TO-OBS.md) |
+| `obs-add-portal-source.ps1` | Optional: creates/updates the OBS **Window Capture** source `Portal (scrcpy)` (WGC, bound to `Portal:SDL_app:scrcpy.exe`) over obs-websocket v5 — needs *Tools → WebSocket Server Settings → Enable* |
 
 Leave a `scripts/windows/config.ps1` (see `config.example.ps1`) pointing at your `adb.exe`, WSL distro
 name and WSL user; or set `$env:ADB`, `$env:WSL_DISTRO`, `$env:WSL_USER`.

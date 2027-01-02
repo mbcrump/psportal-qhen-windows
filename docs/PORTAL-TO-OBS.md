@@ -1,0 +1,76 @@
+# Portal screen → OBS (and "Portal as a second monitor")
+
+Two different things people mean by *"turn the Portal into a display"*:
+
+| Goal | What to use | Needs |
+| :--- | :--- | :--- |
+| **Capture the Portal's screen in OBS** | **scrcpy** over USB-C adb (or Wi-Fi adb) → OBS **Window Capture** | `winget install Genymobile.scrcpy` on the PC, nothing on the Portal |
+| **Use the Portal as an extra monitor for the PC** | **spacedesk** (Play Store) + spacedesk Windows driver → OBS **Display Capture** | spacedesk viewer on the Portal (Android 5.0+), driver on the PC |
+
+> ⚠️ There is **no** Play Store app that makes the Portal a real display *device* for OBS's
+> "Video Capture Device" source: that needs a **UVC gadget** (or DisplayPort alt-mode sink) and the
+> Portal's USB-C is a plain device port — the Q-HEN kernel exposes MTP + adb + tethering only.
+
+## A. Portal screen → OBS with scrcpy (recommended — 1080p60 over USB)
+
+```powershell
+winget install Genymobile.scrcpy                      # once
+powershell -ExecutionPolicy Bypass -File scripts\windows\portal-to-obs.ps1
+```
+
+The script picks the adb device, starts scrcpy with `--window-title Portal --max-size 1920
+--max-fps 60 --video-bit-rate 8M` (+ opus audio), and prints the OBS steps:
+
+1. OBS → **Sources → + → Window Capture** → window **`Portal`**
+2. **Capture method: `Windows 10 (1903 and up)`** (WGC — binds SDL windows cleanly)
+3. optional audio: **+ → Application Audio Capture (BETA)** → `scrcpy.exe`
+
+Useful switches: `-Wifi` (Wi-Fi adb, keeps the DualSense tile), `-NoAudio`, `-OnTop`,
+`-VideoCodec h265`, `-BitRate 16M`, `-MaxFps 30`, `-WindowTitle <name>`.
+
+**Skip the clicks (optional):** tick *Tools → WebSocket Server Settings → Enable WebSocket server*
+(applies immediately, no restart) and run
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\obs-add-portal-source.ps1
+```
+
+It reads the port/password from OBS's own config and creates (or updates) the Window Capture source
+`Portal (scrcpy)` in the current scene, bound to `Portal:SDL_app:scrcpy.exe` with WGC (method 2).
+
+**Portal gotchas**
+
+- **USB-C tile vs DualSense**: the Quick Settings **"USB Hub" tile must be `USB-C`** for USB adb, and
+  that disables the **built-in DualSense** (it needs `DualSense` = host mode). Either play with a
+  **Bluetooth gamepad**, or use **Wi-Fi adb**: `adb tcpip 5555` once while the tile is on `DualSense`,
+  then run the script with `-Wifi` — the built-in pad keeps working and the mirror still comes in
+  over the LAN (~50–100 ms extra latency).
+- **DRM content mirrors black** (Netflix/Disney+…): Widevine L3 only. PPSSPP, launcher and the PS
+  Remote Play UI capture fine.
+- Closing the console window (or Ctrl+C) stops the mirror; the scrcpy window goes away with it.
+- Wi-Fi adb re-uses the key you authorized over USB — `adb devices` should show `<PORTAL_IP>:5555`
+  as `device` straight away; if it says `unauthorized`, see finding 14 in the README.
+
+## B. Portal as a second monitor with spacedesk
+
+1. Play Store on the Portal → *spacedesk – Display for PC+Mac* (free, Android 5.0+)
+2. PC → spacedesk **Driver** from spacedesk.net (installed driver console is what makes the virtual
+   display appear in Windows)
+3. spacedesk Driver Console → **Communication Interfaces** → tick **USB Cable Android**, then plug
+   the Portal in via USB-C → the viewer auto-connects as a spacedesk display. (LAN/Wi-Fi works too.)
+   spacedesk's own caveat: *"Android USB ON disables other USB cable applications (e.g. File
+   Transfer)"* — it owns the USB link, so adb/scrcpy won't run at the same time.
+4. Set the viewer to the Portal's native 1920×1080, then OBS → **+ → Display Capture** → that display.
+
+Paid alternatives on the Play Store: TwomonUSB, iDisplay. (Splashtop's *Wired XDisplay* listing is
+gone.)
+
+## C. Pure Play Store, no PC-side tool: ScreenStream
+
+*ScreenStream* (`info.dvkr.screenstream`, free) can share the Portal screen without any PC software:
+
+- **MJPEG in a browser** → OBS **Browser Source** at the URL it prints (1920×1080), or
+- **RTSP** mode → OBS **Media Source** with the `rtsp://…` URL
+
+It is network-based (not the USB-C port) and higher latency than scrcpy, but it needs nothing on the
+PC beyond OBS.
